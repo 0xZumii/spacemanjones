@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Enhanced Cosmic Observatory</title>
+<style>
+  body { 
+    margin: 0; 
+    overflow: hidden; 
+    background: black; 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  canvas { display: block; }
+  #tooltip {
+    position: absolute;
+    color: white;
+    background: rgba(0,0,0,0.7);
+    padding: 8px 12px;
+    border-radius: 5px;
+    pointer-events: none;
+    font-size: 14px;
+    display: none;
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 0 10px rgba(0,150,255,0.5);
+    z-index: 100;
+  }
+  #info { 
+    position: absolute; 
+    top: 10px; 
+    left: 10px; 
+    color: white; 
+    background: rgba(0,0,0,0.5);
+    padding: 10px;
+    border-radius: 5px;
+    font-size: 14px;
+    line-height: 1.5;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  #controls {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    color: white;
+    background: rgba(0,0,0,0.5);
+    padding: 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    line-height: 1.5;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  #mode-indicator {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    color: white;
+    background: rgba(0,0,0,0.5);
+    padding: 10px;
+    border-radius: 5px;
+    font-size: 14px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .highlight {
+    color: #4fc3f7;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<div id="cosmos-container"></div>
+<div id="tooltip"></div>
+<div id="info">
+  <div><span class="highlight">T</span> - Toggle Targeting Mode</div>
+  <div><span class="highlight">F</span> - Toggle Free Flight Mode</div>
+  <div><span class="highlight">R</span> - Reset Camera</div>
+  <div><span class="highlight">Mouse Wheel</span> - Adjust Speed</div>
+</div>
+<div id="controls">
+  <div><span class="highlight">WASD</span> - Move Forward/Left/Back/Right</div>
+  <div><span class="highlight">QE</span> - Move Up/Down</div>
+  <div><span class="highlight">Shift</span> - Boost Speed</div>
+  <div><span class="highlight">Mouse</span> - Look Around</div>
+</div>
+<div id="mode-indicator">Mode: <span id="mode-text">Free Flight</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script>
+const container = document.getElementById('cosmos-container');
+const tooltip = document.getElementById('tooltip');
+const modeText = document.getElementById('mode-text');
+const scene = new THREE.Scene();
+
+// --- Camera ---
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 5000);
+camera.position.z = 500;
+
+// --- Renderer ---
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+container.appendChild(renderer.domElement);
+
+// --- Enhanced Starfield ---
+const starGeometry = new THREE.BufferGeometry();
+const starCount = 5000; // Increased star count
+const positions = [];
+const colors = [];
+const sizes = [];
+const starNames = [];
+
+// Generate more interesting star names
+const starNamePrefixes = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa'];
+const starNameSuffixes = ['Centauri', 'Orionis', 'Lyrae', 'Aquilae', 'Cygni', 'Draconis', 'Ursae', 'Pegasi', 'Andromedae', 'Ceti'];
+
+for(let i=0; i<starCount; i++){
+  // Position stars in a more galaxy-like distribution
+  const radius = Math.random() * 1000;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos((Math.random() * 2) - 1);
+  
+  positions.push(
+    radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.sin(phi) * Math.sin(theta),
+    radius * Math.cos(phi)
+  );
+  
+  // Add color variation (mostly white/blue with some red/yellow stars)
+  const colorChoice = Math.random();
+  if(colorChoice < 0.7) {
+    // White/blue stars
+    colors.push(0.9, 0.9, 1.0);
+  } else if(colorChoice < 0.9) {
+    // Yellow stars
+    colors.push(1.0, 0.9, 0.7);
+  } else {
+    // Red stars
+    colors.push(1.0, 0.7, 0.7);
+  }
+  
+  // Size variation
+  sizes.push(Math.random() * 3 + 0.5);
+  
+  // More interesting star names
+  const prefix = starNamePrefixes[Math.floor(Math.random() * starNamePrefixes.length)];
+  const suffix = starNameSuffixes[Math.floor(Math.random() * starNameSuffixes.length)];
+  const number = Math.floor(Math.random() * 100);
+  starNames.push(`${prefix} ${suffix} ${number}`);
+}
+
+starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+starGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+starGeometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
+
+// Enhanced star material with color and size attributes
+const starMaterial = new THREE.PointsMaterial({
+  size: 2,
+  vertexColors: true,
+  sizeAttenuation: true
+});
+
+const stars = new THREE.Points(starGeometry, starMaterial);
+scene.add(stars);
+
+// Add some larger "special" stars
+const specialStarsGeometry = new THREE.BufferGeometry();
+const specialPositions = [];
+const specialColors = [];
+const specialSizes = [];
+const specialNames = [];
+
+for(let i=0; i<20; i++){
+  const radius = Math.random() * 800 + 200;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos((Math.random() * 2) - 1);
+  
+  specialPositions.push(
+    radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.sin(phi) * Math.sin(theta),
+    radius * Math.cos(phi)
+  );
+  
+  // Bright colored special stars
+  specialColors.push(1.0, 0.8, 0.3);
+  specialSizes.push(Math.random() * 8 + 4);
+  specialNames.push(`Nova ${String.fromCharCode(65+i)}`);
+}
+
+specialStarsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(specialPositions, 3));
+specialStarsGeometry.setAttribute('color', new THREE.Float32BufferAttribute(specialColors, 3));
+specialStarsGeometry.setAttribute('size', new THREE.Float32BufferAttribute(specialSizes, 1));
+
+const specialStarsMaterial = new THREE.PointsMaterial({
+  size: 5,
+  vertexColors: true,
+  sizeAttenuation: true
+});
+
+const specialStars = new THREE.Points(specialStarsGeometry, specialStarsMaterial);
+scene.add(specialStars);
+
+// --- Raycaster ---
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+// --- Enhanced Movement Controls ---
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  
+  // Reset camera position
+  if(e.code === 'KeyR') {
+    camera.position.set(0, 0, 500);
+    camera.rotation.set(0, 0, 0);
+    yaw = 0;
+    pitch = 0;
+    currentSpeed = baseSpeed;
+  }
+  
+  // Toggle free flight mode
+  if(e.code === 'KeyF') {
+    inFreeFlight = !inFreeFlight;
+    updateModeIndicator();
+    if(inFreeFlight) {
+      document.exitPointerLock();
+    } else {
+      lockPointer();
+    }
+  }
+});
+document.addEventListener('keyup', e => keys[e.code] = false);
+
+let yaw = 0, pitch = 0, isPointerLocked = false;
+let inTargetMode = false;
+let inFreeFlight = true;
+
+// Movement speed variables
+let baseSpeed = 2;
+let currentSpeed = baseSpeed;
+const boostMultiplier = 3;
+
+// Update mode indicator
+function updateModeIndicator() {
+  if(inTargetMode) {
+    modeText.textContent = "Targeting";
+    modeText.style.color = "#ff5252";
+  } else if(inFreeFlight) {
+    modeText.textContent = "Free Flight";
+    modeText.style.color = "#4fc3f7";
+  } else {
+    modeText.textContent = "Navigation";
+    modeText.style.color = "#69f0ae";
+  }
+}
+
+// --- Pointer lock ---
+function lockPointer(){ 
+  renderer.domElement.requestPointerLock(); 
+}
+document.addEventListener('pointerlockchange', ()=>{ 
+  isPointerLocked = document.pointerLockElement === renderer.domElement; 
+});
+document.addEventListener('mousemove', e=>{
+  if(isPointerLocked && !inTargetMode){
+    yaw -= e.movementX * 0.002;
+    pitch -= e.movementY * 0.002;
+    pitch = Math.max(-Math.PI/2, Math.min(Math.PI/2, pitch));
+    
+    // Update camera rotation
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+  }
+});
+
+// --- Toggle Targeting Mode ---
+document.addEventListener('keydown', e=>{
+  if(e.code==='KeyT'){
+    inTargetMode = !inTargetMode;
+    updateModeIndicator();
+    if(inTargetMode){
+      document.exitPointerLock();
+      tooltip.style.display = 'block';
+    } else {
+      tooltip.style.display = 'none';
+      if(!inFreeFlight) lockPointer();
+    }
+  }
+});
+
+// --- Enhanced movement with acceleration and deceleration ---
+const velocity = new THREE.Vector3();
+let moveForward = false;
+let moveBackward = false;
+let moveLeft = false;
+let moveRight = false;
+let moveUp = false;
+let moveDown = false;
+
+function updateMovementDirection() {
+  moveForward = keys['KeyW'] || false;
+  moveBackward = keys['KeyS'] || false;
+  moveLeft = keys['KeyA'] || false;
+  moveRight = keys['KeyD'] || false;
+  moveUp = keys['KeyE'] || false;
+  moveDown = keys['KeyQ'] || false;
+  
+  // Speed boost
+  currentSpeed = keys['ShiftLeft'] || keys['ShiftRight'] ? baseSpeed * boostMultiplier : baseSpeed;
+}
+
+// --- Enhanced movement with smoother controls ---
+function updateControls(deltaTime){
+  if(inTargetMode) return; // freeze movement in targeting mode
+  
+  updateMovementDirection();
+  
+  // Calculate movement direction based on camera orientation
+  const direction = new THREE.Vector3();
+  camera.getWorldDirection(direction);
+  
+  const right = new THREE.Vector3();
+  right.crossVectors(camera.up, direction).normalize();
+  
+  const up = new THREE.Vector3(0, 1, 0);
+  
+  // Apply movement with acceleration
+  const acceleration = 10.0;
+  const deceleration = 5.0;
+  
+  if (moveForward) velocity.add(direction.clone().multiplyScalar(acceleration * deltaTime));
+  if (moveBackward) velocity.add(direction.clone().multiplyScalar(-acceleration * deltaTime));
+  if (moveLeft) velocity.add(right.clone().multiplyScalar(acceleration * deltaTime));
+  if (moveRight) velocity.add(right.clone().multiplyScalar(-acceleration * deltaTime));
+  if (moveUp) velocity.add(up.clone().multiplyScalar(acceleration * deltaTime));
+  if (moveDown) velocity.add(up.clone().multiplyScalar(-acceleration * deltaTime));
+  
+  // Apply deceleration when not moving
+  if (!moveForward && !moveBackward && !moveLeft && !moveRight && !moveUp && !moveDown) {
+    const decel = velocity.clone().multiplyScalar(deceleration * deltaTime);
+    velocity.sub(decel);
+    
+    // Stop completely when velocity is very small
+    if (velocity.length() < 0.01) {
+      velocity.set(0, 0, 0);
+    }
+  }
+  
+  // Limit maximum velocity
+  const maxVelocity = currentSpeed * 5;
+  if (velocity.length() > maxVelocity) {
+    velocity.normalize().multiplyScalar(maxVelocity);
+  }
+  
+  // Apply velocity to camera position
+  camera.position.add(velocity.clone().multiplyScalar(deltaTime));
+}
+
+// --- Zoom to star ---
+let zoomTarget = null;
+const zoomSpeed = 0.02;
+function zoomToStar(index, isSpecial = false){
+  const posArray = isSpecial ? specialPositions : positions;
+  zoomTarget = new THREE.Vector3(
+    posArray[index*3],
+    posArray[index*3+1],
+    posArray[index*3+2] + 50
+  );
+  
+  // Exit targeting mode after zooming
+  inTargetMode = false;
+  tooltip.style.display='none';
+  updateModeIndicator();
+  if(!inFreeFlight) lockPointer();
+}
+
+// --- Mouse wheel for speed adjustment ---
+window.addEventListener('wheel', e => {
+  if(!inTargetMode) {
+    baseSpeed = Math.max(0.5, Math.min(20, baseSpeed - e.deltaY * 0.001));
+  }
+});
+
+// --- Animation loop with delta time ---
+let clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  
+  const deltaTime = Math.min(clock.getDelta(), 0.1); // Cap delta time to prevent large jumps
+  
+  // Rotate stars slowly
+  stars.rotation.y += 0.0001 * deltaTime * 60;
+  specialStars.rotation.y += 0.0002 * deltaTime * 60;
+  
+  updateControls(deltaTime);
+
+  // Smooth zoom to target
+  if(zoomTarget){
+    camera.position.lerp(zoomTarget, zoomSpeed);
+    if(camera.position.distanceTo(zoomTarget) < 0.5) zoomTarget = null;
+  }
+
+  // Targeting mode functionality
+  if(inTargetMode){
+    raycaster.setFromCamera(mouse, camera);
+    
+    // Check both regular and special stars
+    const intersects = raycaster.intersectObjects([stars, specialStars]);
+    
+    if(intersects.length > 0){
+      const object = intersects[0].object;
+      const index = intersects[0].index;
+      
+      if(object === stars) {
+        tooltip.innerText = starNames[index];
+      } else if(object === specialStars) {
+        tooltip.innerText = specialNames[index];
+      }
+      
+      // Highlight the targeted star
+      tooltip.style.borderColor = 'rgba(255,255,255,0.5)';
+      tooltip.style.boxShadow = '0 0 15px rgba(0,150,255,0.8)';
+    } else {
+      tooltip.innerText = '';
+      tooltip.style.borderColor = 'rgba(255,255,255,0.2)';
+      tooltip.style.boxShadow = '0 0 10px rgba(0,150,255,0.5)';
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// --- Mouse move for targeting ---
+window.addEventListener('mousemove', e=>{
+  if(inTargetMode){
+    mouse.x = (e.clientX/window.innerWidth)*2 -1;
+    mouse.y = -(e.clientY/window.innerHeight)*2 +1;
+    tooltip.style.left = (e.clientX+15)+'px';
+    tooltip.style.top = (e.clientY+15)+'px';
+  }
+});
+
+// --- Click to zoom ---
+window.addEventListener('click', e=>{
+  if(inTargetMode){
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects([stars, specialStars]);
+    
+    if(intersects.length > 0){
+      const object = intersects[0].object;
+      const index = intersects[0].index;
+      
+      if(object === stars) {
+        zoomToStar(index, false);
+      } else if(object === specialStars) {
+        zoomToStar(index, true);
+      }
+    }
+  }
+});
+
+// --- Resize ---
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Initial mode indicator update
+updateModeIndicator();
+</script>
+</body>
+</html>
